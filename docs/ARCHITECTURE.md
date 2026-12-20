@@ -5,7 +5,7 @@
 ```
 app/                    Routes (App Router)
   actions/              Server actions (auth, cart, admin)
-  api/                  Route handlers: checkout intent, Stripe webhook, COA files, cron
+  api/                  Route handlers: checkout intent, OreganoPay webhook, COA files, cron
   admin/                Back office (role-guarded server components)
   …                     Storefront pages
 components/             Shared UI (header, product cards, forms, vial imagery)
@@ -13,8 +13,8 @@ lib/                    Business logic — the only place money/inventory/promo 
   auth.ts               Sessions (hashed tokens), password hashing, route guards
   cart.ts / pricing.ts  Authoritative cart pricing, promo validation
   orders.ts             Order creation + idempotent, transactional payment finalization
-  payments/             Payment provider abstraction (Stripe adapter)
-  tax.ts                Tax provider abstraction (Stripe Tax / flat / none)
+  payments/             Payment provider abstraction (OreganoPay adapter)
+  tax.ts                Tax provider abstraction (flat / none)
   email/                Email provider abstraction (Resend / console) + branded templates
   storage.ts            Private file storage abstraction (COA PDFs)
   welcome.ts            Unique account-linked welcome promotions
@@ -45,12 +45,13 @@ subtotal − bulk discount − promo discount + shipping + tax = total
 
 1. `POST /api/checkout/intent` re-prices the cart, validates stock and the promo, resolves
    shipping (free-threshold aware), calculates tax, creates a `PENDING` order **snapshot**
-   (items, prices, addresses, disclaimer acceptance) and a Stripe PaymentIntent whose amount is
-   the server-computed total.
-2. Client confirms via Payment Element → Stripe redirects to `/checkout/success`.
+   (items, prices, addresses, disclaimer acceptance) and an OreganoPay hosted payment intent whose
+   amount is the server-computed total.
+2. Client is redirected to OreganoPay's hosted payment page (no card data ever touches our
+   server) → OreganoPay redirects back to `/checkout/success?orderId=…`.
 3. Finalization happens in `finalizeOrderPayment(providerPaymentId)`, reachable from **both**
    the verified webhook and the success page — and it:
-   - re-verifies status **and amount** with Stripe (never trusts the caller),
+   - re-verifies status **and amount** with the provider (never trusts the caller),
    - claims the order with a conditional `updateMany` so exactly one caller finalizes (idempotent),
    - decrements inventory atomically (`WHERE inventoryQty >= qty`) inside the same transaction —
      two buyers can never take the last unit; a paid-but-outsold order is flagged for admin
@@ -90,7 +91,7 @@ subtotal − bulk discount − promo discount + shipping + tax = total
 ## Extensibility (deliberate seams)
 
 - `PaymentProviderAdapter`, `EmailProvider`, tax provider switch, and `lib/storage.ts` are small
-  interfaces — swap Stripe/Resend/local-disk without touching business logic.
+  interfaces — swap payment provider/Resend/local-disk without touching business logic.
 - Roles are string-based with two levels today (`SUPER_ADMIN`, `ADMIN`) and a single
   `isAdminRole`/`requireAdmin` chokepoint for adding fulfillment/support/inventory roles.
 - Lots/batches already model product → lot → COA so new lots keep historical documentation.

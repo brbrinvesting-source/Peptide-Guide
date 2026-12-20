@@ -5,7 +5,7 @@
 - Node.js 20+ (22 recommended)
 - A **Postgres** database (this project uses Netlify DB, which is Neon under the hood — provision
   it from the Netlify site's **Database** tab)
-- A **Stripe** account (payments; enable **Stripe Tax** for dynamic sales tax)
+- An **OreganoPay** account (payments, via its hosted-page flow)
 - A transactional email provider (Resend supported out of the box)
 - A host that supports Next.js SSR **with a persistent or external file store** for COA PDFs —
   this project deploys on **Netlify**, whose functions have an *ephemeral* filesystem (see §7)
@@ -54,28 +54,28 @@ See `.env.example` for the full annotated list. Production checklist:
 | `DATABASE_URL` | ✅ | Postgres connection string (see §2 — app connects via the Neon serverless driver adapter) |
 | `NEXT_PUBLIC_SITE_URL` | ✅ | `https://all-accesspeptides.com` — used in emails/redirects |
 | `SITE_TIMEZONE` | recommended | IANA zone for displayed dates (default `America/Los_Angeles`). Without it the host's zone (UTC on Netlify) is used, so evening orders show the next day |
-| `STRIPE_SECRET_KEY` | ✅ | Live secret key |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | ✅ | Live publishable key |
-| `STRIPE_WEBHOOK_SECRET` | ✅ | From the webhook endpoint you create (step 4) |
+| `OREGANOPAY_API_KEY` | ✅ | Live API key (the key itself determines live vs. sandbox) |
+| `OREGANOPAY_WEBHOOK_SECRET` | ✅ | From the OreganoPay portal's webhook/integration config |
 | `POSTMARK_API_TOKEN` | ✅ | Or `RESEND_API_KEY`, or `EMAIL_PROVIDER=console` (dev only) |
 | `CRON_SECRET` | ✅ | Long random string for the abandoned-cart endpoint |
 | `FILE_STORAGE_DIR` | not on Netlify | COA PDFs use Netlify Blobs automatically on Netlify; this only matters for local dev (see §8) |
 | `SHIPPO_API_KEY` | only if used | Required for any shipping method set to "Live carrier rate" in Admin -> Settings |
 | `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD` | once | Bootstraps/promotes the Super Admin automatically on every build (idempotent — safe to leave set, or remove after the first successful deploy) |
 
-## 4. Stripe configuration
+## 4. OreganoPay configuration
 
-1. **API keys**: Dashboard → Developers → API keys.
-2. **Webhook**: add endpoint `https://<site>/api/webhooks/stripe` with events:
-   - `payment_intent.succeeded`
-   - `payment_intent.payment_failed`
-   - `payment_intent.processing`
-   - `charge.refunded`
-   Copy the signing secret into `STRIPE_WEBHOOK_SECRET`.
-3. **Stripe Tax**: enable in Dashboard → Tax, register jurisdictions as legally required.
-   The app calls the Tax Calculation API per checkout. (Admin → Settings → Tax can switch to
-   `flat`/`none` modes, but `stripe` is the intended production mode.)
-4. Test with Stripe test keys + `stripe listen --forward-to localhost:3000/api/webhooks/stripe`.
+1. **API key**: from the OreganoPay portal. The same key value is used for both sandbox and
+   production — which mode applies is determined by the key itself, not the URL.
+2. **Webhook**: set the webhook secret in the OreganoPay portal's integration config, and copy it
+   into `OREGANOPAY_WEBHOOK_SECRET`. The app sends its own `notification_url`
+   (`https://<site>/api/webhooks/oreganopay`) on every payment intent it creates, so no separate
+   endpoint registration is needed in the portal.
+3. **Tax**: this app does not calculate destination-based sales tax automatically — Admin →
+   Settings → Tax uses a single flat basis-points rate (or `none`) applied to every order
+   regardless of destination. Set a real rate there; review it against actual nexus/filing
+   obligations, since it is an approximation, not per-state calculation.
+4. Test with a sandbox API key first; see OreganoPay's Test Cards documentation for simulating
+   outcomes before switching to the live key.
 
 ## 5. Shipping (live carrier rates, optional)
 
@@ -175,8 +175,8 @@ curl -s -X POST -H "Authorization: Bearer $CRON_SECRET" https://<site>/api/cron/
 ## 10. Post-deploy verification
 
 1. Register a customer → verify email → welcome email contains a unique `WELCOME-…` code.
-2. Set a price/inventory on one product → buy it with Stripe test card `4242 4242 4242 4242`.
+2. Set a price/inventory on one product → buy it with an OreganoPay sandbox test card.
 3. Confirm: order goes PAID, inventory decrements, confirmation email sends, webhook log clean.
-4. Test a failed card (`4000 0000 0000 0002`): order shows FAILED, inventory unchanged, promo
-   not consumed.
+4. Test a declined card from OreganoPay's sandbox test-card list: order shows FAILED, inventory
+   unchanged, promo not consumed.
 5. Upload a COA → verify View COA appears on the product card, product page, and COA center.

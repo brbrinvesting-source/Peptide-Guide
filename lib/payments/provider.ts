@@ -1,8 +1,8 @@
 import 'server-only'
 
-// Payment provider abstraction. Stripe is the current implementation, but
-// all checkout/webhook code depends only on this interface so the provider
-// can be replaced without touching business logic.
+// Payment provider abstraction. OreganoPay is the current implementation,
+// but all checkout/webhook code depends only on this interface so the
+// provider can be replaced without touching business logic.
 
 export interface CreatePaymentParams {
   amountCents: number
@@ -15,7 +15,8 @@ export interface CreatePaymentParams {
 
 export interface PaymentIntentResult {
   providerPaymentId: string
-  clientSecret: string
+  /** URL to redirect the customer to in order to complete payment on the provider's hosted page. */
+  redirectUrl: string
 }
 
 export interface VerifiedPayment {
@@ -45,11 +46,12 @@ export interface ProviderWebhookEvent {
   amountCents?: number
   errorMessage?: string
   refundedCents?: number
+  /** True if the event payload shows an open/new chargeback — surfaced to admin regardless of type. */
+  hasChargeback?: boolean
 }
 
-import { stripeAdapter } from './stripe'
+import { oreganopayAdapter } from './oreganopay'
 
 export function getPaymentProvider(): PaymentProviderAdapter {
-  // Future providers can be selected via PAYMENT_PROVIDER env var.
-  return stripeAdapter
+  return oreganopayAdapter
 }

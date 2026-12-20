@@ -7,34 +7,39 @@ import { formatCents } from '@/lib/constants'
 
 export const metadata: Metadata = { title: 'Order Status', robots: { index: false, follow: false } }
 
-// The client is redirected here by Stripe after payment. The TRUE payment
-// state is verified server-side (finalizeOrderPayment re-checks with the
-// provider); the redirect itself is never trusted.
+// The customer is redirected here by our payment processor's hosted page
+// after payment. The TRUE payment state is verified server-side
+// (finalizeOrderPayment re-checks with the provider); the redirect itself,
+// and the orderId it carries, are never trusted to mean payment succeeded.
 
 export default async function CheckoutSuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ payment_intent?: string }>
+  searchParams: Promise<{ orderId?: string }>
 }) {
   const user = await requireUser()
-  const { payment_intent: paymentIntentId } = await searchParams
+  const { orderId } = await searchParams
 
-  if (!paymentIntentId) {
-    return <StatusShell title="Missing payment reference" body="We could not identify your payment. Check your order history or contact support." />
+  if (!orderId) {
+    return <StatusShell title="Missing order reference" body="We could not identify your order. Check your order history or contact support." />
   }
 
-  const payment = await prisma.payment.findUnique({
-    where: { providerPaymentId: paymentIntentId },
-    include: { order: true },
+  const orderForPayment = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { payments: { orderBy: { createdAt: 'desc' } } },
   })
-  if (!payment || payment.order.userId !== user.id) {
+  if (!orderForPayment || orderForPayment.userId !== user.id) {
     return <StatusShell title="Order not found" body="We could not find this order on your account." />
+  }
+  const payment = orderForPayment.payments[0]
+  if (!payment) {
+    return <StatusShell title="Order not found" body="We could not find a payment on this order." />
   }
 
   // Server-side verification + idempotent finalization (webhook may have
   // already done this — both paths are safe).
   if (payment.status !== 'PAID') {
-    await finalizeOrderPayment(paymentIntentId).catch((err) =>
+    await finalizeOrderPayment(payment.providerPaymentId).catch((err) =>
       console.error('success-page finalization failed', err)
     )
   }

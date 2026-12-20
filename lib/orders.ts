@@ -62,7 +62,7 @@ export async function createPendingOrder(params: {
   acceptedDisclaimer: boolean
   cart: LoadedCart
 }): Promise<
-  | { ok: true; orderId: string; orderNumber: string; clientSecret: string; totalCents: number }
+  | { ok: true; orderId: string; orderNumber: string; redirectUrl: string; totalCents: number }
   | { ok: false; error: string }
 > {
   if (!params.acceptedDisclaimer) {
@@ -221,7 +221,7 @@ export async function createPendingOrder(params: {
       ok: true,
       orderId: order.id,
       orderNumber,
-      clientSecret: intent.clientSecret,
+      redirectUrl: intent.redirectUrl,
       totalCents,
     }
   } catch (err) {

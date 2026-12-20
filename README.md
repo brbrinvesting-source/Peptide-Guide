@@ -1,7 +1,7 @@
 # All-Access Peptides — Ecommerce Platform
 
 Production-grade ecommerce application for **All-Access Peptides** (all-accesspeptides.com):
-a research-use-only compound catalog with COA documentation, Stripe payments, dynamic tax,
+a research-use-only compound catalog with COA documentation, OreganoPay payments, flat-rate tax,
 bulk + promo discounts, transactional email, and a full admin back office.
 
 > All products are positioned strictly **FOR RESEARCH USE ONLY — NOT FOR HUMAN OR VETERINARY
@@ -12,7 +12,7 @@ bulk + promo discounts, transactional email, and a full admin back office.
 
 - **Next.js 16** (App Router, server components + server actions) · TypeScript · Tailwind CSS 4
 - **Prisma ORM** — Postgres (money stored as integer cents; dev and prod both use a real Postgres instance, e.g. Netlify DB / Neon)
-- **Stripe** (Payment Element + verified webhooks + Stripe Tax) behind a payment-provider abstraction
+- **OreganoPay** (hosted-page checkout + verified webhooks) behind a payment-provider abstraction
 - **Email** behind a provider abstraction — Resend over HTTPS, or `console` provider in dev
 - **Private file storage** for COA PDFs (never in `public/`), served through authenticated routes
 
@@ -43,9 +43,9 @@ npm run dev
 | Welcome promo | Shared, fixed code (default `WELCOME20`, configurable) emailed to every verified customer; each account may redeem it once, enforced server-side |
 | Rewards points | Earn 1 point per $20 of merchandise spend (after all other discounts), redeem 1 point = $1 off at checkout — both rates admin-configurable. Earned only once payment is confirmed; a full refund reverses redeemed points and claws back earned points (best-effort, never below zero) |
 | Referrals | Every account gets a shareable `/r/[code]` link, captured once at registration. A referred customer's first paid order gets 2x points plus an automatic 10% discount (no code, stacks with a manually-entered promo, one-time use since it's gated to the friend's first paid order). The referrer earns 2x points on that same first order, then the normal 1x rate on every purchase that friend makes after that. All multipliers/rates admin-configurable |
-| Inventory | Decremented **only after payment is verified with Stripe**, atomically (`UPDATE … WHERE qty >= n`) — no overselling, no cart reservations |
+| Inventory | Decremented **only after payment is verified with the payment provider**, atomically (`UPDATE … WHERE qty >= n`) — no overselling, no cart reservations |
 | Payments | Client success screens are never trusted; orders finalize via webhook and/or server-side verification, idempotently |
-| Tax | Destination-based via Stripe Tax (configurable: stripe / flat / none) |
+| Tax | Single flat basis-points rate applied to every order, or none (configurable) — not destination-based; review the configured rate against actual nexus/filing obligations |
 | Shipping | Continental U.S. only (48 states + D.C.), configurable methods + free-shipping threshold (default $250). Methods can be flat-rate or live carrier rates (via Shippo) calculated per order from the ship-from address, package weight, and destination — never trusted from the client. For live-carrier methods, admins can one-click "Buy Shipping Label" on an order (Shippo purchases the label, auto-fills tracking number/carrier/URL, provides a printable PDF, marks the order Shipped, and sends the shipping-confirmation email) instead of buying a label elsewhere and typing tracking in by hand |
 | Shipping insurance | Optional customer-elected add-on, priced by admin-configurable tiers on the merchandise subtotal (before shipping/tax/discounts); recalculated server-side at order creation |
 | COAs | Product → lot/batch → COA architecture; replacing a current COA keeps history; PDFs served to authenticated users through `/api/coa/[id]/file`, plus a narrow public exception (below) |
@@ -78,7 +78,7 @@ Timing (default 90 min), subject line, and opt-out behavior are configurable in 
 
 ## Documentation
 
-- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — production deployment, Postgres migration, Stripe/webhook/tax setup, file storage, environment variables
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — production deployment, Postgres migration, OreganoPay/webhook/tax setup, file storage, environment variables
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — data model, payment/inventory flows, security model
 - [`.env.example`](.env.example) — every environment variable, annotated
 
@@ -99,6 +99,6 @@ Timing (default 90 min), subject line, and opt-out behavior are configurable in 
   if they have order history) from any previously-seeded database
 - Legal pages (Terms, Privacy, Research Disclaimer, Shipping, Refund) are database-backed and
   editable in Admin → Settings; seeded text is placeholder language for counsel review
-- Raw card data never touches the server (Stripe Payment Element); webhook signatures verified
+- Raw card data never touches the server (OreganoPay's hosted payment page); webhook signatures verified
 - Disclaimer acceptances (checkout) and researcher attestations (registration) are both stored
   with version, text, timestamp, and customer — two separate, independently versioned records

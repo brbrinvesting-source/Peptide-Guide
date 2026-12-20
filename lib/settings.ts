@@ -60,8 +60,8 @@ export const SETTING_KEYS = {
   // customers) -- kept separate from the main transactional sender.
   BROADCAST_SENDER_NAME: 'email.broadcastSenderName',
   BROADCAST_SENDER_ADDRESS: 'email.broadcastSenderAddress',
-  TAX_PROVIDER: 'tax.provider', // 'stripe' | 'flat' | 'none'
-  TAX_FLAT_RATE_BPS: 'tax.flatRateBps', // basis points fallback when provider = 'flat'
+  TAX_PROVIDER: 'tax.provider', // 'flat' | 'none'
+  TAX_FLAT_RATE_BPS: 'tax.flatRateBps', // basis points used when provider = 'flat'
   DISCLAIMER_VERSION: 'legal.disclaimerVersion',
   RESEARCHER_ATTESTATION_VERSION: 'legal.researcherAttestationVersion',
   // Homepage hero media (right-hand visual in the hero section). When empty,
@@ -133,7 +133,7 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   [SETTING_KEYS.BROADCAST_SENDER_NAME]: 'Brantley',
   [SETTING_KEYS.BROADCAST_SENDER_ADDRESS]: 'brantley@all-accesspeptides.com',
   [SETTING_KEYS.ADMIN_NOTIFICATION_EMAIL]: '',
-  [SETTING_KEYS.TAX_PROVIDER]: 'stripe',
+  [SETTING_KEYS.TAX_PROVIDER]: 'flat',
   [SETTING_KEYS.TAX_FLAT_RATE_BPS]: '0',
   [SETTING_KEYS.DISCLAIMER_VERSION]: '1.0',
   [SETTING_KEYS.RESEARCHER_ATTESTATION_VERSION]: '1.0',

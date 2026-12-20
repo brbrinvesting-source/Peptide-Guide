@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
   })
 
   return NextResponse.json({
-    clientSecret: result.clientSecret,
+    redirectUrl: result.redirectUrl,
     orderId: result.orderId,
     orderNumber: result.orderNumber,
     totals: order,

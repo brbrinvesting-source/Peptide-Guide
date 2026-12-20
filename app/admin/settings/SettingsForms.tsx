@@ -502,13 +502,12 @@ export function SettingsForms({
 
       <SettingsSection
         title="Tax"
-        description="Destination-based sales tax. Stripe Tax computes per-address rates; flat mode is for testing only."
+        description="A single flat rate applied to every order, regardless of destination — not real per-state tax calculation. Review the rate against your actual nexus/filing obligations."
       >
         <label className="microlabel block">
           Provider
           <select name={K.TAX_PROVIDER} defaultValue={v(K.TAX_PROVIDER)} className="field mt-1.5">
-            <option value="stripe">Stripe Tax (dynamic, recommended)</option>
-            <option value="flat">Flat rate (testing)</option>
+            <option value="flat">Flat rate</option>
             <option value="none">No tax</option>
           </select>
         </label>

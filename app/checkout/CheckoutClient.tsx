@@ -1,9 +1,7 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import Link from 'next/link'
-import { loadStripe } from '@stripe/stripe-js'
-import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { SHIPPING_STATES, formatCents } from '@/lib/constants'
 
 interface AddressValue {
@@ -70,7 +68,6 @@ export function CheckoutClient(props: {
     isLive: boolean
   }[]
   acknowledgementText: string
-  stripePublishableKey: string
 }) {
   const [shipping, setShippingRaw] = useState<AddressValue>(props.savedShipping ?? emptyAddress)
   const [billingSame, setBillingSame] = useState(!props.savedBilling)
@@ -135,15 +132,10 @@ export function CheckoutClient(props: {
     }
   }
   const [payment, setPayment] = useState<{
-    clientSecret: string
     orderNumber: string
     totals: FinalTotals
   } | null>(null)
-
-  const stripePromise = useMemo(
-    () => (props.stripePublishableKey ? loadStripe(props.stripePublishableKey) : null),
-    [props.stripePublishableKey]
-  )
+  const [redirecting, setRedirecting] = useState(false)
 
   const selectedMethod = props.shippingMethods.find((m) => m.id === shippingMethodId)!
   const isFreeSelected = props.totals.freeShippingQualified && selectedMethod.freeShippingEligible
@@ -189,10 +181,11 @@ export function CheckoutClient(props: {
         setError(data.error ?? 'Something went wrong. Please try again.')
         return
       }
-      setPayment({ clientSecret: data.clientSecret, orderNumber: data.orderNumber, totals: data.totals })
+      setPayment({ orderNumber: data.orderNumber, totals: data.totals })
+      setRedirecting(true)
+      window.location.href = data.redirectUrl
     } catch {
       setError('Network error. Please check your connection and try again.')
-    } finally {
       setSubmitting(false)
     }
   }
@@ -444,35 +437,23 @@ export function CheckoutClient(props: {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setPayment(null)}
-                  className="text-xs text-muted underline-offset-2 hover:text-fg hover:underline"
+                  onClick={() => {
+                    setPayment(null)
+                    setRedirecting(false)
+                  }}
+                  disabled={redirecting}
+                  className="text-xs text-muted underline-offset-2 hover:text-fg hover:underline disabled:opacity-40"
                 >
                   ← Edit details
                 </button>
               </div>
-              {stripePromise ? (
-                <Elements
-                  stripe={stripePromise}
-                  options={{
-                    clientSecret: payment.clientSecret,
-                    appearance: {
-                      theme: 'night',
-                      variables: {
-                        colorPrimary: '#c9a961',
-                        colorBackground: '#111214',
-                        colorText: '#f5f5f4',
-                        borderRadius: '6px',
-                      },
-                    },
-                  }}
-                >
-                  <PaymentForm totalCents={payment.totals.totalCents} />
-                </Elements>
-              ) : (
-                <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-                  Payment is not configured (missing publishable key). Please contact support.
+              <div className="panel space-y-3 p-6 text-center">
+                <p className="text-sm font-semibold">Redirecting you to our secure payment page…</p>
+                <p className="text-xs text-muted">
+                  You&apos;ll pay {formatCents(payment.totals.totalCents)} on our payment processor&apos;s site, then
+                  return here automatically.
                 </p>
-              )}
+              </div>
             </section>
           )}
         </div>
@@ -651,47 +632,5 @@ function AddressFields({
         <input id={`${idPrefix}-country`} value="United States" readOnly className="field opacity-60" />
       </div>
     </div>
-  )
-}
-
-function PaymentForm({ totalCents }: { totalCents: number }) {
-  const stripe = useStripe()
-  const elements = useElements()
-  const [error, setError] = useState<string | null>(null)
-  const [processing, setProcessing] = useState(false)
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!stripe || !elements) return
-    setProcessing(true)
-    setError(null)
-    const { error: submitError } = await stripe.confirmPayment({
-      elements,
-      confirmParams: {
-        return_url: `${window.location.origin}/checkout/success`,
-      },
-    })
-    // Only reached on immediate failure — success redirects to return_url.
-    if (submitError) {
-      setError(submitError.message ?? 'Payment failed. Please try again.')
-      setProcessing(false)
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <PaymentElement options={{ layout: 'tabs' }} />
-      {error && (
-        <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
-          {error}
-        </p>
-      )}
-      <button type="submit" className="btn btn-gold w-full" disabled={!stripe || processing} aria-busy={processing}>
-        {processing ? 'Processing…' : `Pay ${formatCents(totalCents)}`}
-      </button>
-      <p className="text-center text-[0.65rem] text-muted">
-        Payments are processed securely by Stripe. Card details never touch our servers.
-      </p>
-    </form>
   )
 }

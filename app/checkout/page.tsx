@@ -32,7 +32,6 @@ export default async function CheckoutPage() {
     )
   }
 
-  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? ''
   const insuranceCents = await getInsuranceCents(pricing.merchandiseTotalCents)
   const rewards = await getRewardsConfig()
 
@@ -95,7 +94,6 @@ export default async function CheckoutPage() {
         isLive: m.rateType === 'LIVE_CARRIER',
       }))}
       acknowledgementText={CHECKOUT_ACKNOWLEDGEMENT_TEXT}
-      stripePublishableKey={publishableKey}
     />
   )
 }

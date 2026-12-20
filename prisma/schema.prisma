@@ -439,8 +439,8 @@ model Payment {
   id                 String   @id @default(cuid())
   orderId            String
   order              Order    @relation(fields: [orderId], references: [id])
-  provider           String   @default("stripe")
-  providerPaymentId  String   @unique // e.g. Stripe PaymentIntent id
+  provider           String   @default("oreganopay")
+  providerPaymentId  String   @unique // e.g. OreganoPay intent_uuid
   status             String   @default("PENDING") // PENDING | PROCESSING | PAID | FAILED | REFUNDED | PARTIALLY_REFUNDED
   amountCents        Int
   currency           String   @default("usd")
