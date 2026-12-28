@@ -9,6 +9,7 @@ import { RewardsCard } from './RewardsCard'
 import { formatDate } from '@/lib/dates'
 import { getRewardsConfig, pointsRedemptionValueCents } from '@/lib/points'
 import { absoluteUrl } from '@/lib/site'
+import { getSetting, SETTING_KEYS } from '@/lib/settings'
 
 export const metadata: Metadata = { title: 'Account', robots: { index: false, follow: false } }
 
@@ -25,6 +26,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default async function AccountPage() {
   const user = await requireUser()
+  const welcomePromoEnabled = (await getSetting(SETTING_KEYS.WELCOME_PROMO_ENABLED)) === 'true'
   const [recentOrders, welcome, referredCount, referralBonus, rewards] = await Promise.all([
     prisma.order.findMany({
       where: { userId: user.id, status: { not: 'PENDING' } },
@@ -58,7 +60,7 @@ export default async function AccountPage() {
         </form>
       </div>
 
-      {welcome && !welcome.redeemedAt && welcome.promoCode.active && (
+      {welcomePromoEnabled && welcome && !welcome.redeemedAt && welcome.promoCode.active && (
         <div className="panel mt-8 border-gold/50 p-5">
           <p className="microlabel text-gold">Your first-order discount</p>
           <p className="mt-2 text-sm text-muted">

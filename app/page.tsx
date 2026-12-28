@@ -194,7 +194,7 @@ export default async function HomePage() {
           {[
             ['01', 'Create an account', 'Verify your email to unlock the full research catalog.'],
             ['02', 'Review documentation', 'Check COAs and product specifications before ordering.'],
-            ['03', 'Order securely', 'Automatic bulk pricing, one promo code per order, tracked shipping.'],
+            ['03', 'Order securely', 'Secure checkout with tracked shipping and order confirmation.'],
           ].map(([num, title, body]) => (
             <li key={num} className="panel p-6">
               <p className="font-display text-2xl text-gold">{num}</p>

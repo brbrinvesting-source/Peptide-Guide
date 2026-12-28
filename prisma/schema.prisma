@@ -35,6 +35,15 @@ model User {
   researcherAttestedAt      DateTime?
   researcherAttestationVersion String?
 
+  // Merchant-underwriting compliance fields, captured at registration.
+  fullLegalName               String?
+  industryClassification      String?
+  researchCategory             String?
+  researchPurposeDescription  String?
+  ageCertifiedAt               DateTime?
+  termsAcceptedAt              DateTime?
+  privacyAcceptedAt            DateTime?
+
   // Rewards points — denormalized running balance (like Product.inventoryQty),
   // authoritative history lives in PointsTransaction.
   pointsBalance  Int       @default(0)

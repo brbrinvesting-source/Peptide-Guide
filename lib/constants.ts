@@ -71,6 +71,32 @@ export const CHECKOUT_ACKNOWLEDGEMENT_TEXT =
 export const RESEARCHER_ATTESTATION_TEXT =
   'I certify that I am creating this account as a qualified researcher, or on behalf of a research institution or organization, and that any products purchased through this account will be used solely for laboratory research purposes — not for personal, human, or veterinary use. All-Access Peptides does not provide dosing, titration, or administration guidance of any kind.'
 
+// Registration-time checkboxes required by the payment processor's
+// merchant-underwriting compliance review (separate from, and in addition
+// to, the researcher attestation above and the site-entry gate in
+// SITE_GATE_STATEMENTS).
+export const REGISTER_AGE_CERT_TEXT = 'I certify that I am at least 21 years of age.'
+export const REGISTER_TERMS_TEXT = 'I agree to the Terms and Conditions and the Research Use Policy.'
+export const REGISTER_PRIVACY_TEXT = 'I have read and accept the Privacy Policy.'
+
+export const INDUSTRY_CLASSIFICATIONS = [
+  'Academic / university research institution',
+  'Biotechnology / pharmaceutical research',
+  'Contract research organization (CRO)',
+  'Independent / private research',
+  'Government or public health research',
+  'Other research organization',
+] as const
+
+export const RESEARCH_CATEGORIES = [
+  'Metabolic & weight management research',
+  'Longevity & anti-aging research',
+  'Tissue repair & regenerative research',
+  'Cognitive & neurological research',
+  'Performance & recovery research',
+  'General laboratory research',
+] as const
+
 // Site-entry gate — shown once per visitor (cookie-gated) before any page
 // content is reachable, independent of and prior to account registration.
 export const SITE_GATE_MIN_AGE = 21

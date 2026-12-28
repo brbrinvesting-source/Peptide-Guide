@@ -20,6 +20,13 @@ export const SETTING_KEYS = {
   SHIP_PACKAGE_HEIGHT_IN: 'shipping.packageHeightIn',
   SHIP_PACKAGING_BUFFER_OZ: 'shipping.packagingBufferOz',
   BULK_TIERS: 'discounts.bulkTiers', // JSON: [{minQty, percentOff}]
+  // Master kill switch, independent of BULK_TIERS — disabling this suppresses
+  // bulk pricing everywhere without losing the configured tiers, so it can be
+  // flipped back on later with no reconfiguration.
+  BULK_DISCOUNT_ENABLED: 'discounts.bulkEnabled',
+  // Master kill switch for customer-entered promo codes (cart UI + redemption).
+  // Independent of individual PromoCode records, which stay intact.
+  PROMO_CODES_ENABLED: 'discounts.promoCodesEnabled',
   SHIPPING_INSURANCE_ENABLED: 'shipping.insuranceEnabled',
   // JSON: [{maxCents, priceCents}], ascending by maxCents. Last tier's
   // maxCents may be null to mean "and up". Priced on merchandise subtotal
@@ -95,6 +102,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
     { minQty: 5, percentOff: 5 },
     { minQty: 10, percentOff: 10 },
   ]),
+  [SETTING_KEYS.BULK_DISCOUNT_ENABLED]: 'false',
+  [SETTING_KEYS.PROMO_CODES_ENABLED]: 'false',
   [SETTING_KEYS.SHIPPING_INSURANCE_ENABLED]: 'true',
   [SETTING_KEYS.SHIPPING_INSURANCE_TIERS]: JSON.stringify([
     { maxCents: 10000, priceCents: 200 },
@@ -164,6 +173,7 @@ export async function setSetting(key: string, value: string): Promise<void> {
 }
 
 export async function getBulkTiers(): Promise<BulkTier[]> {
+  if ((await getSetting(SETTING_KEYS.BULK_DISCOUNT_ENABLED)) !== 'true') return []
   try {
     const raw = await getSetting(SETTING_KEYS.BULK_TIERS)
     const tiers = JSON.parse(raw) as BulkTier[]

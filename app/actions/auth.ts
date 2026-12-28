@@ -23,6 +23,7 @@ import { createAndSendWelcomePromotion } from '@/lib/welcome'
 import { audit } from '@/lib/audit'
 import { getSetting, SETTING_KEYS } from '@/lib/settings'
 import { generateUniqueReferralCode, resolveReferrerId, REFERRAL_COOKIE } from '@/lib/referrals'
+import { INDUSTRY_CLASSIFICATIONS, RESEARCH_CATEGORIES } from '@/lib/constants'
 
 export interface FormState {
   error?: string
@@ -54,6 +55,28 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
         'You must certify that you are registering as a researcher to create an account.',
     }
   }
+  if (
+    formData.get('ageCert') !== 'on' ||
+    formData.get('termsAccepted') !== 'on' ||
+    formData.get('privacyAccepted') !== 'on'
+  ) {
+    return { error: 'You must accept all required certifications to create an account.' }
+  }
+
+  const fullLegalName = String(formData.get('fullLegalName') ?? '').trim()
+  if (fullLegalName.length < 2) return { error: 'Please enter your full legal name.' }
+  const industryClassification = String(formData.get('industryClassification') ?? '')
+  if (!INDUSTRY_CLASSIFICATIONS.includes(industryClassification as (typeof INDUSTRY_CLASSIFICATIONS)[number])) {
+    return { error: 'Please select an industry / business classification.' }
+  }
+  const researchCategory = String(formData.get('researchCategory') ?? '')
+  if (!RESEARCH_CATEGORIES.includes(researchCategory as (typeof RESEARCH_CATEGORIES)[number])) {
+    return { error: 'Please select an intended research category.' }
+  }
+  const researchPurposeDescription = String(formData.get('researchPurposeDescription') ?? '').trim()
+  if (researchPurposeDescription.length < 20) {
+    return { error: 'Please describe the research purpose in at least 20 characters.' }
+  }
 
   const email = parsedEmail.data
   const existing = await prisma.user.findUnique({ where: { email } })
@@ -66,12 +89,20 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
   const referralCookie = cookieStore.get(REFERRAL_COOKIE)?.value
   const referredById = referralCookie ? await resolveReferrerId(referralCookie) : null
 
+  const now = new Date()
   const user = await prisma.user.create({
     data: {
       email,
       passwordHash: await hashPassword(parsedPassword.data),
-      researcherAttestedAt: new Date(),
+      researcherAttestedAt: now,
       researcherAttestationVersion: attestationVersion,
+      fullLegalName,
+      industryClassification,
+      researchCategory,
+      researchPurposeDescription,
+      ageCertifiedAt: now,
+      termsAcceptedAt: now,
+      privacyAcceptedAt: now,
       referralCode: await generateUniqueReferralCode(),
       referredById,
     },
