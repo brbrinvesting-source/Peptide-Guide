@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { requireUser } from '@/lib/auth'
 import { loadActiveCart, priceCart } from '@/lib/cart'
 import { formatCents } from '@/lib/constants'
-import { getSetting, SETTING_KEYS } from '@/lib/settings'
 import { VialImage } from '@/components/VialImage'
 import { CartLineControls, PromoForm, RemovePromoButton } from './CartControls'
 
@@ -13,7 +12,6 @@ export default async function CartPage() {
   const user = await requireUser()
   const cart = await loadActiveCart(user.id)
   const pricing = cart ? await priceCart(cart) : null
-  const promoCodesEnabled = (await getSetting(SETTING_KEYS.PROMO_CODES_ENABLED)) === 'true'
 
   if (!cart || !pricing || pricing.lines.length === 0) {
     return (
@@ -154,7 +152,7 @@ export default async function CartPage() {
                 {p.promo.code}: {p.promo.error} <RemovePromoButton />
               </p>
             )}
-            {promoCodesEnabled && !p.promo && (
+            {!p.promo && (
               <div className="mt-4">
                 <PromoForm />
               </div>
@@ -167,6 +165,10 @@ export default async function CartPage() {
             >
               Checkout
             </Link>
+            <p className="mt-3 text-center text-[0.65rem] leading-relaxed text-muted">
+              One promo code per order. Bulk discounts apply automatically and stack with your promo
+              code.
+            </p>
           </div>
         </aside>
       </div>

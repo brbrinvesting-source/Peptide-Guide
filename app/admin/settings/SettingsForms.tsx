@@ -30,8 +30,6 @@ const K = {
   SHIPPING_INSURANCE_ENABLED: 'shipping.insuranceEnabled',
   SHIPPING_INSURANCE_TIERS: 'shipping.insuranceTiers',
   BULK_TIERS: 'discounts.bulkTiers',
-  BULK_DISCOUNT_ENABLED: 'discounts.bulkEnabled',
-  PROMO_CODES_ENABLED: 'discounts.promoCodesEnabled',
   WELCOME_DISCOUNT_PERCENT: 'discounts.welcomePercent',
   WELCOME_PROMO_ENABLED: 'discounts.welcomeEnabled',
   WELCOME_PROMO_CODE: 'discounts.welcomeCode',
@@ -316,27 +314,11 @@ export function SettingsForms({
         title="Discounts"
         description="Bulk tiers apply automatically per line item and stack with one promo code."
       >
-        <div className="grid grid-cols-2 gap-3">
-          <label className="microlabel block">
-            Bulk discount pricing
-            <select name={K.BULK_DISCOUNT_ENABLED} defaultValue={v(K.BULK_DISCOUNT_ENABLED)} className="field mt-1.5">
-              <option value="true">Enabled</option>
-              <option value="false">Disabled</option>
-            </select>
-          </label>
-          <label className="microlabel block">
-            Customer promo codes
-            <select name={K.PROMO_CODES_ENABLED} defaultValue={v(K.PROMO_CODES_ENABLED)} className="field mt-1.5">
-              <option value="true">Enabled</option>
-              <option value="false">Disabled</option>
-            </select>
-          </label>
-        </div>
         <Field
           label="Bulk tiers (JSON)"
           name={K.BULK_TIERS}
           defaultValue={v(K.BULK_TIERS)}
-          hint='Only applied while Bulk discount pricing above is Enabled. e.g. [{"minQty":5,"percentOff":5},{"minQty":10,"percentOff":10}]'
+          hint='e.g. [{"minQty":5,"percentOff":5},{"minQty":10,"percentOff":10}]'
         />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Welcome discount %" name={K.WELCOME_DISCOUNT_PERCENT} defaultValue={v(K.WELCOME_DISCOUNT_PERCENT)} />

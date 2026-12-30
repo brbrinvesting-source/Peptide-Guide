@@ -1,6 +1,6 @@
 import 'server-only'
 import { prisma } from './db'
-import { getBulkTiers, getFreeShippingThresholdCents, getSetting, SETTING_KEYS, type BulkTier } from './settings'
+import { getBulkTiers, getFreeShippingThresholdCents, type BulkTier } from './settings'
 import type { PromoCode, Product } from '@prisma/client'
 
 // ---------------------------------------------------------------------------
@@ -92,9 +92,6 @@ export async function validatePromoCode(
   userId: string,
   subtotalAfterBulkCents: number
 ): Promise<PromoValidationResult> {
-  if ((await getSetting(SETTING_KEYS.PROMO_CODES_ENABLED)) !== 'true') {
-    return { ok: false, error: 'Promo codes are not currently available.' }
-  }
   const promo = await prisma.promoCode.findFirst({
     where: { code: code.trim().toUpperCase() },
   })
