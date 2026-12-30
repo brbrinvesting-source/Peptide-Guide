@@ -21,6 +21,10 @@ running application itself.
   corrected 147C is in hand.
 - **EIN:** 43-3001924
 - **IRS name control:** ALL-
+- **IRS Business & Specialty Tax Line:** 1-800-829-4933 (for EIN verification/147C letters, the
+  name-mismatch correction above, and other EIN-specific matters — there is no self-service online
+  option for these; see ARCHITECTURE note: single-member LLCs filing Schedule C aren't yet
+  supported by the IRS's online Business Tax Account tool)
 - **Business address:** 8605 Santa Monica Blvd #515803, West Hollywood, CA 90069
 - **Registered agent (CA Agent for Service of Process):** LegalZoom
 - **Fiscal year end:** December 31
